@@ -1,0 +1,175 @@
+package com.Project_1;
+
+import java.util.Scanner;
+
+abstract class Account {
+    private String accountNumber;
+    private String holderName;
+    protected double balance;
+
+    public Account(String accountNumber, String holderName, double balance) {
+        this.accountNumber = accountNumber;
+        this.holderName = holderName;
+        this.balance = balance;
+    }
+
+    public void deposit(double amount) {
+        if (amount > 0) {
+            balance += amount;
+            System.out.println(amount + " deposited.");
+        } else {
+            System.out.println("Invalid deposit amount.");
+        }
+    }
+
+    public boolean withdraw(double amount) {
+        if (amount <= 0) {
+            System.out.println("Invalid withdrawal amount.");
+            return false;
+        }
+        if (amount > balance) {
+            System.out.println("Insufficient balance.");
+            return false;
+        }
+        balance -= amount;
+        System.out.println(amount + " withdrawn.");
+        return true;
+    }
+
+    public void displayBalance() {
+        System.out.println("Current balance: " + balance);
+    }
+
+    public void displayDetails() {
+        System.out.println("Account Number: " + accountNumber);
+        System.out.println("Holder Name: " + holderName);
+        System.out.println("Account Type: " + this.getClass().getSimpleName());
+        displayBalance();
+    }
+}
+
+class SavingsAccount extends Account {
+    private double interestRate;
+
+    public SavingsAccount(String accountNumber, String holderName, double balance, double interestRate) {
+        super(accountNumber, holderName, balance);
+        this.interestRate = interestRate;
+    }
+
+    @Override
+    public boolean withdraw(double amount) {
+        if (balance - amount < 500) {
+            System.out.println("Cannot withdraw. Minimum balance of 500 must be maintained.");
+            return false;
+        }
+        return super.withdraw(amount);
+    }
+
+    public void addInterest() {
+        double interest = balance * interestRate / 100;
+        balance += interest;
+        System.out.println("Interest of " + interest + " added.");
+    }
+}
+
+class CurrentAccount extends Account {
+    private double overdraftLimit;
+
+    public CurrentAccount(String accountNumber, String holderName, double balance, double overdraftLimit) {
+        super(accountNumber, holderName, balance);
+        this.overdraftLimit = overdraftLimit;
+    }
+
+    @Override
+    public boolean withdraw(double amount) {
+        if (balance - amount < -overdraftLimit) {
+            System.out.println("Overdraft limit exceeded.");
+            return false;
+        }
+        return super.withdraw(amount);
+    }
+}
+
+public class BankAccountManagement {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        Account account = null;
+
+        System.out.println("Create Account");
+        System.out.print("Enter account type (1 for Savings, 2 for Current): ");
+        int type = sc.nextInt();
+        sc.nextLine(); // consume newline
+
+        System.out.print("Enter account number: ");
+        String accNo = sc.nextLine();
+        System.out.print("Enter holder name: ");
+        String name = sc.nextLine();
+        System.out.print("Enter initial balance: ");
+        double balance = sc.nextDouble();
+
+        if (type == 1) {
+            System.out.print("Enter interest rate (%): ");
+            double rate = sc.nextDouble();
+            account = new SavingsAccount(accNo, name, balance, rate);
+        } else if (type == 2) {
+            System.out.print("Enter overdraft limit: ");
+            double limit = sc.nextDouble();
+            account = new CurrentAccount(accNo, name, balance, limit);
+        } else {
+            System.out.println("Invalid account type.");
+            sc.close();
+            return;
+        }
+
+        boolean exit = false;
+        while (!exit) {
+            System.out.println("\nMenu:");
+            System.out.println("1. Deposit");
+            System.out.println("2. Withdraw");
+            System.out.println("3. Balance Inquiry");
+            if (account instanceof SavingsAccount) {
+                System.out.println("4. Add Interest");
+                System.out.println("5. Display Details");
+                System.out.println("0. Exit");
+            } else {
+                System.out.println("4. Display Details");
+                System.out.println("0. Exit");
+            }
+            System.out.print("Enter choice: ");
+            int choice = sc.nextInt();
+
+            switch (choice) {
+                case 1 -> {
+                    System.out.print("Enter deposit amount: ");
+                    double amt = sc.nextDouble();
+                    account.deposit(amt);
+                }
+                case 2 -> {
+                    System.out.print("Enter withdrawal amount: ");
+                    double amt = sc.nextDouble();
+                    account.withdraw(amt);
+                }
+                case 3 -> account.displayBalance();
+                case 4 -> {
+                    if (account instanceof SavingsAccount sa) {
+                        sa.addInterest();
+                    } else {
+                        account.displayDetails();
+                    }
+                }
+                case 5 -> {
+                    if (account instanceof SavingsAccount) {
+                        account.displayDetails();
+                    } else {
+                        System.out.println("Invalid option.");
+                    }
+                }
+                case 0 -> exit = true;
+                default -> System.out.println("Invalid choice.");
+            }
+        }
+        sc.close();
+        System.out.println("Thank you for using the Bank Account Management System.");
+    }
+}
+
